@@ -648,13 +648,14 @@ export const CommandCenterResultRow = memo(function ResultRow({
   const press = useCallback(() => onSelect(result), [onSelect, result]);
   const presentation = result.kind === "contribution" ? result.contribution.presentation : null;
   const choice = presentation?.kind === "choice" ? presentation : null;
+  const selectedState = presentation?.selected;
   const accessibilityLabel =
     result.kind === "file"
       ? [result.title, result.subtitle].filter(Boolean).join(" ")
       : choice?.path.join(" › ");
   const accessibilityState = useMemo(
-    () => (isNative && choice ? { selected: choice.selected } : undefined),
-    [choice],
+    () => (isNative && selectedState !== undefined ? { selected: selectedState } : undefined),
+    [selectedState],
   );
   const style = useCallback(
     ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => {
@@ -676,7 +677,7 @@ export const CommandCenterResultRow = memo(function ResultRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
-      aria-pressed={isWeb ? choice?.selected : undefined}
+      aria-pressed={isWeb ? selectedState : undefined}
       tabIndex={isWeb ? -1 : undefined}
       testID={
         result.kind === "file" ? `command-center-file-row-${result.filePath}` : presentation?.testId
