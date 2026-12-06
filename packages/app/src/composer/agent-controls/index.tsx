@@ -1480,7 +1480,7 @@ export const AgentControls = memo(function AgentControls({
   );
 
   const handleStageAgentProfileSwitch = useCallback(
-    (resolved: MaterializedAgentProfile) => {
+    (resolved: MaterializedAgentProfile, options: { adoptProfile: boolean }) => {
       if (!supportsProviderSwitching) return;
       const nextEntry = resolveProviderSnapshotEntry(snapshotEntries, resolved.provider);
       const modeIds = resolveSnapshotModeIds(nextEntry);
@@ -1494,7 +1494,7 @@ export const AgentControls = memo(function AgentControls({
         modeId: validModeId,
         thinkingOptionId: resolved.thinkingOptionId ?? null,
         providerOptions: resolved.options ? { ...resolved.options } : {},
-        profileId: resolved.profileId || null,
+        profileId: options.adoptProfile ? resolved.profileId || null : null,
       });
       stagedDraftOptions.applyProfile({
         provider: resolved.provider,
@@ -1545,6 +1545,7 @@ export const AgentControls = memo(function AgentControls({
   const activeProfile = useActiveAgentProfile({
     serverId,
     stored: agent?.profile,
+    profileId: activeStagedSwitch?.profileId,
   });
   const agentProfiles = useAgentProfilePicker({
     serverId,
