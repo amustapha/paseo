@@ -1057,17 +1057,31 @@ function createToolCatalog(
     };
   };
 
+  const resolveCreateAgentProfile = (profileId?: string) => {
+    if (!profileId) {
+      return undefined;
+    }
+    const profile = daemonConfigStore?.get().agentProfiles?.find((entry) => entry.id === profileId);
+    if (!profile) {
+      throw new PaseoToolInputError(`Unknown agent profile: ${profileId}`);
+    }
+    return profile;
+  };
+
   const resolveCreateAgentConfig = (
     selectedProvider: string,
     rawSystemPrompt?: string,
+    profileId?: string,
   ): Partial<AgentSessionConfig> | undefined => {
+    const profile = resolveCreateAgentProfile(profileId);
     const inheritedConfig = resolveInheritedProviderConfig(selectedProvider);
-    const systemPrompt = rawSystemPrompt?.trim();
-    if (!inheritedConfig && !systemPrompt) {
+    const systemPrompt = (rawSystemPrompt ?? profile?.systemPrompt)?.trim();
+    if (!inheritedConfig && !systemPrompt && !profile) {
       return undefined;
     }
     return {
       ...inheritedConfig,
+      ...(profile ? { profileId: profile.id } : {}),
       ...(systemPrompt ? { systemPrompt } : {}),
     };
   };
@@ -1315,6 +1329,14 @@ function createToolCatalog(
         .string()
         .optional()
         .describe("Optional system prompt applied to the new agent."),
+      profileId: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe(
+          "Optional agent profile ID from list_profiles. Attributes the new agent to that profile and applies its systemPrompt when settings.systemPrompt is omitted.",
+        ),
     })
     .strict();
   const UpdateAgentSettingsInputSchema = z
@@ -1863,7 +1885,11 @@ function createToolCatalog(
           ? parsedArgs.notifyOnFinish
           : (resolvedArgs.parsedArgs.notifyOnFinish ?? false);
       const selectedProvider = resolveRequiredProviderModel(parsedArgs.provider).provider;
-      const createConfig = resolveCreateAgentConfig(selectedProvider, settings.systemPrompt);
+      const createConfig = resolveCreateAgentConfig(
+        selectedProvider,
+        settings.systemPrompt,
+        settings.profileId,
+      );
       callerPolicy.assertMutableLabels(parsedArgs.labels);
       await callerPolicy.assertWithinCeiling({
         provider: selectedProvider,
@@ -3546,8 +3572,8 @@ function createToolCatalog(
         "List agent profiles: named provider/model/mode bundles a human configured for specific " +
         "kinds of work. Read each profile's `notes` to pick the one that fits the task you're " +
         "delegating, then copy its `provider`, `model`, `modeId`, `thinkingOptionId`, " +
-        "`systemPrompt` (as `settings.systemPrompt`), and `options` (as `settings.features`) " +
-        "into create_agent (there is no `profile` parameter). " +
+        "`id` (as `settings.profileId`), `systemPrompt` (as `settings.systemPrompt`), and " +
+        "`options` (as `settings.features`) into create_agent. " +
         "Returns an empty list if none are configured. When host usage reporting is enabled, " +
         "usage is keyed by report ID and matching profiles reference it in usageReportIds. " +
         "Factor usage, exhaustion, reset times and staleness into profile choice alongside notes.",
