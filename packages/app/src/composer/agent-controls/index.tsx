@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import {
@@ -511,17 +511,13 @@ function ControlledAgentControls({
   // wide window (`isCompactLayout`) changes which labels show, never how large a control is.
   const toolbarSizing = controlSizingForLayout(isCompactFormFactor);
   const toolbarGeometry = useMemo(() => composerToolbarGeometry(toolbarSizing), [toolbarSizing]);
-  const { fontScale } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [openSelector, setOpenSelector] = useState<string | null>(null);
   useAgentModeCycleShortcut(modeControl);
-  // A compact composer always folds its controls into the model sheet; the width budget only
-  // decides whether the model keeps its label.
+  // A compact composer always folds its controls into the model sheet; the width budget decides
+  // whether the profile and model keep their labels.
   const minimumDensity: ComposerControlDensity = isCompact ? "compact" : "full";
-  const initialDensity = minimumDensity;
-  const [density, setDensity] = useState<ComposerControlDensity>(initialDensity);
-  const densityRef = useRef<ComposerControlDensity>(initialDensity);
-  const availableWidthRef = useRef(0);
 
   const canSelectModel = Boolean(onSelectModel);
   const canSelectThinking = Boolean(
@@ -574,6 +570,20 @@ function ControlledAgentControls({
       profileLabel,
     ],
   );
+  const initialDensity = useMemo<ComposerControlDensity>(() => {
+    if (!isCompactFormFactor || windowWidth <= 0) return minimumDensity;
+    return resolveComposerControlDensity({
+      // Subtract attach + trailing actions + composer margins so phone first paint matches onLayout.
+      availableWidth: Math.max(0, windowWidth - 190),
+      currentDensity: minimumDensity,
+      controls: controlPresence,
+      geometry: toolbarGeometry,
+      minimumDensity,
+    });
+  }, [controlPresence, isCompactFormFactor, minimumDensity, toolbarGeometry, windowWidth]);
+  const [density, setDensity] = useState<ComposerControlDensity>(initialDensity);
+  const densityRef = useRef<ComposerControlDensity>(initialDensity);
+  const availableWidthRef = useRef(0);
   const presentation = useMemo(() => resolveComposerControlPresentation(density), [density]);
   const layoutContextValue = useMemo(
     () => ({
@@ -615,7 +625,7 @@ function ControlledAgentControls({
     [updateDensityForWidth],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (availableWidthRef.current > 0) {
       updateDensityForWidth(availableWidthRef.current);
     }
