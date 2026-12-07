@@ -276,6 +276,12 @@ export const ar: TranslationResources = {
       searchPlaceholder: "أوضاع البحث...",
       selectWithValue: "حدد وضع الوكيل ({{value}})",
     },
+    profile: {
+      title: "الملف التعريفي",
+      searchPlaceholder: "البحث في الملفات التعريفية...",
+      selectWithValue: "حدد الملف التعريفي للوكيل ({{value}})",
+      empty: "لا توجد ملفات تعريفية محفوظة",
+    },
     sheet: {
       title: "إعدادات الوكيل",
     },
@@ -283,6 +289,7 @@ export const ar: TranslationResources = {
       thinking: "وضع التفكير",
       model: "تغيير النموذج",
       mode: "تغيير الوضع",
+      profile: "تغيير الملف التعريفي",
     },
   },
   agentStream: {

@@ -278,6 +278,12 @@ export const ru: TranslationResources = {
       searchPlaceholder: "Поиск режимов...",
       selectWithValue: "Выбрать режим агента ({{value}})",
     },
+    profile: {
+      title: "Профиль",
+      searchPlaceholder: "Поиск профилей...",
+      selectWithValue: "Выбрать профиль агента ({{value}})",
+      empty: "Нет сохранённых профилей",
+    },
     sheet: {
       title: "Настройки агента",
     },
@@ -285,6 +291,7 @@ export const ru: TranslationResources = {
       thinking: "Режим рассуждений",
       model: "Изменить модель",
       mode: "Изменить режим",
+      profile: "Изменить профиль",
     },
   },
   agentStream: {
